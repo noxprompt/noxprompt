@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "cat" / "state.json"
 DONE = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "cat-done.json"
-REPO = os.environ.get("GITHUB_REPOSITORY", "thanhtrungnguyen/thanhtrungnguyen")
+REPO = os.environ.get("GITHUB_REPOSITORY", "noxprompt/noxprompt")
 OWNER = REPO.split("/")[0]
 API = "https://api.github.com"
 ACTIONS = {"cat: feed": "feed", "cat: pet": "pet"}
@@ -103,10 +103,10 @@ THEMES = {
                   joke="#c2255c", think="#9a6700", ground="#6fbf5b", line="#4f9a41", note="#24523a", web="#7d8a99"),
 }
 MOODS = {
-    "zoomies": ("zoomies. trung has been committing.", 8),
+    "zoomies": ("zoomies. nox has been committing.", 8),
     "strolling": ("strolling. it has been quiet for a day or two.", 18),
     "napping": ("napping. wake me when there is a commit.", 0),
-    "dusty": ("covered in cobwebs. has anyone seen trung?", 0),
+    "dusty": ("covered in cobwebs. has anyone seen nox?", 0),
 }
 
 
@@ -217,7 +217,7 @@ def banner(theme, mood, state, outfit=None):
         f'begin="{i*.8}s" repeatCount="indefinite"/></g>' for i in range(3)) if fed else ""
     stats = (f'<g transform="translate(696 150)">{px(FISH, 3)}</g><text x="726" y="161">fed {state["feeds"]}</text>'
              f'<g transform="translate(699 173)">{px(HEART, 3)}</g><text x="726" y="185">petted {state["pets"]}</text>')
-    label = f"A coding session in a terminal, run by a small green creature and a rubber duck. His pixel cat is {mood}."
+    label = f"A coding session in a terminal, run by a small green creature and a rubber duck. The pixel cat is {mood}."
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 330" width="860" height="330" role="img" aria-label="{label}">
 <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c["sky"][0]}"/><stop offset="1" stop-color="{c["sky"][1]}"/></linearGradient><clipPath id="f"><rect width="860" height="330" rx="16"/></clipPath>{defs}</defs>
 <g clip-path="url(#f)"><rect width="860" height="330" fill="url(#s)"/>{scenery(theme)}
