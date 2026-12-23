@@ -1,6 +1,11 @@
 {
-  "feeds": 0,
+  "feeds": 1,
   "pets": 0,
-  "last_fed": null,
-  "recent": []
+  "last_fed": "2026-12-23T15:36:16+00:00",
+  "recent": [
+    {
+      "login": "noxprompt",
+      "action": "feed"
+    }
+  ]
 }

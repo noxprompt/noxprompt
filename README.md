@@ -20,7 +20,7 @@
 It runs when I'm committing and naps when I'm not.
 
 <!-- cat:start -->
-Nobody has visited the cat yet. You could be the first.
+**Recent visitors:** [noxprompt](https://github.com/noxprompt) fed the cat
 <!-- cat:end -->
 
 <details>
