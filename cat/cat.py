@@ -39,9 +39,8 @@ def api(path, data=None, method=None):
 
 
 def activity():
-    """Return (days since last contribution, contributions in 7 days, public repos)."""
+    """Return the number of days since the last contribution."""
     query = """query($login:String!){user(login:$login){
-      repositories(ownerAffiliations:OWNER,privacy:PUBLIC){totalCount}
       contributionsCollection{contributionCalendar{weeks{contributionDays{date contributionCount}}}}}}"""
     res = api("/graphql", {"query": query, "variables": {"login": OWNER}})
     if res.get("errors"):
@@ -52,9 +51,7 @@ def activity():
     days = [(dt.date.fromisoformat(d["date"]), d["contributionCount"]) for d in days]
     active = [d for d, n in days if n]
     today = NOW.date()
-    idle = max(0, (today - max(active)).days) if active else 365
-    week = sum(n for d, n in days if (today - d).days < 7)
-    return idle, week, user["repositories"]["totalCount"]
+    return max(0, (today - max(active)).days) if active else 365
 
 
 def visits():
@@ -153,11 +150,11 @@ def animals(theme, mood, c):
     return out
 
 
-def banner(theme, mood, week, repos, state):
+def banner(theme, mood, state):
     c = THEMES[theme]
-    lines = [("$ whoami", "cmd"), ("trung: builds things to see what happens", "text"),
-             ("$ ls ~/side-projects | wc -l", "cmd"), (str(repos), "text"),
-             ("$ ls ~/side-projects --finished", "cmd"), ("ls: define 'finished'", "joke"),
+    lines = [("$ whoami", "cmd"), ("trung: full-time cat employee", "text"),
+             ("$ sudo make coffee", "cmd"), ("make: *** no beans. stop.", "joke"),
+             ("$ git blame bug.js", "cmd"), ("it was the cat", "text"),
              ("$ cat mood.txt", "cmd"), (MOODS[mood][0], "text")]
     defs = text = ""
     now = .4
@@ -198,10 +195,10 @@ def visitors(state):
         f'[{v["login"]}](https://github.com/{v["login"]}) {verb[v["action"]]} the cat' for v in state["recent"])
 
 
-def draw(state, idle, week, repos):
+def draw(state, idle):
     mood = mood_for(idle)
-    (ROOT / "banner.svg").write_text(banner("dark", mood, week, repos, state), encoding="utf-8")
-    (ROOT / "banner-light.svg").write_text(banner("light", mood, week, repos, state), encoding="utf-8")
+    (ROOT / "banner.svg").write_text(banner("dark", mood, state), encoding="utf-8")
+    (ROOT / "banner-light.svg").write_text(banner("light", mood, state), encoding="utf-8")
     readme = ROOT / "README.md"
     old = readme.read_text(encoding="utf-8")
     new = re.sub(r"(<!-- cat:start -->\n).*?(\n<!-- cat:end -->)",
@@ -218,7 +215,7 @@ def update():
             state["last_fed"] = NOW.isoformat(timespec="seconds")
         entry = {"login": v["login"], "action": v["action"]}
         state["recent"] = ([entry] + [r for r in state["recent"] if r["login"] != v["login"]])[:5]
-    draw(state, *activity())
+    draw(state, activity())
     STATE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
     DONE.write_text(json.dumps(done), encoding="utf-8")
 
