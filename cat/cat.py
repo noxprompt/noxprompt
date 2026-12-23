@@ -74,18 +74,33 @@ ASLEEP = ["..........o..o..", "....ooooo.oooo..", "..oodoodooooooo.", ".oodoodoo
           ".oooooooooooowpo", "oooooooooooooooo", "oddooooooooowwo.", ".oooooooooooooo."]
 BUG = ([".g....g.", "..gggg..", ".gGggGg.", "ggggggkg", ".gGggGg.", "g..g..g."],
        [".g....g.", "..gggg..", ".gGggGg.", "ggggggkg", ".gGggGg.", ".g..g..g"])
+BUDDY = ["gg........gg", "ggg......ggg", "gggggggggggg", "gggggggggggg", "ggKKgggggggg", "gggKKggggggg",
+         "ggKKggKKKKgg", "gggggggggggg", ".gggggggggg."]
+BUDDY_OPEN = [r if i not in (4, 5, 6) else ["ggKKggggKKgg", "gggKKggKKggg", "ggKKggggKKgg"][i - 4] for i, r in enumerate(BUDDY)]
+BUDDY_LEGS = (["..gg.gg.gg..", ".gg..gg..gg."], ["..gg.gg.gg..", "..gg.gg.gg.."])
+DUCK = ["...yyy..", "..yykyqq", "...yyyq.", "y..yyy..", "yyyyyyy.", "yyYYyyy.", ".yyyyy.."]
+# Outfits: (rows above the head, pixel rows). Column 0 lines up with the left ear.
+OUTFITS = {
+    "santa": (3, ["......RRR.WW", "....RRRRRRWW", "...RRRRRR...", "...RRRRRR...", "..WWWWWWWW.."]),
+    "tet": (2, ["....RRRR....", "..RRRRRRRR..", "..BBBBBBBB..", "..RRRRRRRR.."]),
+    "halloween": (3, [".....GG.....", "......G.....", "..OOOOOOOO..", "..OdOOOOdO..", "..OOOOOOOO.."]),
+}
+ENVELOPE = ["RRRR", "RBBR", "RBBR", "RRRR", "RRRR"]
+# First day of Tet in Vietnam. Add more years here.
+TET = ["2027-02-06", "2028-01-26", "2029-02-13", "2030-02-02", "2031-01-23"]
 FLY = (["bb...bb", "bBb.bBb", "bbbkbbb", ".bbkbb.", ".bB.Bb."],
        ["..b.b..", "..bkb..", "..bkb..", "..bkb..", "..b.b.."])
 HEART = [".r.r.", "rrrrr", "rrrrr", ".rrr.", "..r.."]
 FISH = [".ff...f", "ffffff.", "fkffff.", ".ff...f"]
 INK = {"o": "#f4a259", "d": "#c9743a", "k": "#1a1530", "w": "#fff3e0", "p": "#ff7aa2",
-       "g": "#7ee787", "G": "#3fa65a", "b": "#b565d9", "B": "#ffd166", "r": "#ff5c8a", "f": "#5db7de"}
+       "g": "#7ee787", "K": "#0d1117", "y": "#ffd84d", "Y": "#e8b820", "q": "#ff8c2b",
+       "R": "#d62839", "W": "#d5dce8", "O": "#ff8c2b", "G": "#3fa65a", "b": "#b565d9", "B": "#ffd166", "r": "#ff5c8a", "f": "#5db7de"}
 
 THEMES = {
     "dark": dict(sky=("#15102b", "#43286b"), term="#0d0a1c", edge="#6b4fa0", cmd="#7ee787", text="#e6e1ff",
-                 joke="#ff7aa2", ground="#0d0a1c", line="#7a55b8", note="#cdbdf0", web="#d8cff0"),
+                 joke="#ff7aa2", think="#ffd166", ground="#0d0a1c", line="#7a55b8", note="#cdbdf0", web="#d8cff0"),
     "light": dict(sky=("#8fd3ff", "#e8f7ff"), term="#fffdf5", edge="#9cc7de", cmd="#1a7f37", text="#2b2440",
-                  joke="#c2255c", ground="#6fbf5b", line="#4f9a41", note="#24523a", web="#7d8a99"),
+                  joke="#c2255c", think="#9a6700", ground="#6fbf5b", line="#4f9a41", note="#24523a", web="#7d8a99"),
 }
 MOODS = {
     "zoomies": ("zoomies. trung has been committing.", 8),
@@ -99,10 +114,21 @@ def mood_for(idle):
     return "zoomies" if idle <= 1 else "strolling" if idle <= 3 else "napping" if idle < 30 else "dusty"
 
 
+def season(day=None):
+    day = day or (NOW + dt.timedelta(hours=7)).date()  # Vietnam time
+    if any(-7 <= (day - dt.date.fromisoformat(t)).days <= 7 for t in TET):
+        return "tet"
+    if day.month == 12:
+        return "santa"
+    if day.month == 10 and day.day >= 15:
+        return "halloween"
+    return None
+
+
 def px(rows, s):
-    return "".join(
+    return '<g shape-rendering="crispEdges">' + "".join(
         f'<rect x="{x*s}" y="{y*s}" width="{s+.3:g}" height="{s+.3:g}" fill="{INK[c]}"/>'
-        for y, r in enumerate(rows) for x, c in enumerate(r) if c in INK)
+        for y, r in enumerate(rows) for x, c in enumerate(r) if c in INK) + "</g>"
 
 
 def flip(a, b, d):
@@ -150,30 +176,48 @@ def animals(theme, mood, c):
     return out
 
 
-def banner(theme, mood, state):
+def banner(theme, mood, state, outfit=None):
     c = THEMES[theme]
-    lines = [("$ whoami", "cmd"), ("trung: full-time cat employee", "text"),
-             ("$ sudo make coffee", "cmd"), ("make: *** no beans. stop.", "joke"),
-             ("$ git blame bug.js", "cmd"), ("it was the cat", "text"),
-             ("$ cat mood.txt", "cmd"), (MOODS[mood][0], "text")]
+    lines = [('$ claude "fix the bug"', "cmd", 0), ("* reading bug.js", "text", .9), ("* asking the duck", "text", .9),
+             ("duck: quack", "think", 1.1), ("* great point. renaming bug to feature", "text", .9),
+             ("done. 0 tests failed. there are 0 tests.", "cmd", .9), ("> how is the cat?", "cmd", .8),
+             (MOODS[mood][0], "text", .6)]
     defs = text = ""
     now = .4
-    for i, (s, kind) in enumerate(lines):
-        y, d, w = 76 + i * 20, .045 * len(s) if kind == "cmd" else .15, len(s) * 10 + 20
+    for i, (s, kind, wait) in enumerate(lines):
+        typed = s[0] in "$>"
+        now += wait
+        y, d, w = 76 + i * 20, .05 * len(s) if typed else .15, len(s) * 10 + 20
         # The full width is the default, so the text still shows where animation is off.
-        defs += (f'<clipPath id="c{i}"><rect x="70" y="{y-15}" width="{w}" height="20"><animate attributeName="width" '
+        defs += (f'<clipPath id="c{i}"><rect x="194" y="{y-15}" width="{w}" height="20"><animate attributeName="width" '
                  f'values="0;0;{w}" keyTimes="0;{now/(now+d):.4f};1" dur="{now+d:.2f}s"/></rect></clipPath>')
-        text += f'<text x="74" y="{y}" fill="{c[kind]}" clip-path="url(#c{i})">{s}</text>'
-        now += d + (.25 if kind == "cmd" else .5)
-    text += (f'<text x="74" y="236" fill="{c["cmd"]}">$</text><rect x="92" y="223" width="9" height="16" fill="{c["text"]}">'
-             '<animate attributeName="opacity" values="1;0" calcMode="discrete" dur="1s" repeatCount="indefinite"/></rect>')
+        text += f'<text x="198" y="{y}" fill="{c[kind]}" clip-path="url(#c{i})">{s.replace(">", "&gt;")}</text>'
+        now += d
+    # Thinking words take turns on the last row.
+    words = ["purring", "chasing cursor", "knocking mug off desk", "napping on keyboard"]
+    for i, word in enumerate(words):
+        v = ";".join("1" if j == i else "0" for j in range(len(words)))
+        text += (f'<text x="198" y="236" fill="{c["think"]}" opacity="{int(i == 0)}">~ {word}...'
+                 f'<animate attributeName="opacity" values="{v}" calcMode="discrete" dur="10s" repeatCount="indefinite"/></text>')
+    blink = ('<g>{}<animate attributeName="opacity" values="1;0" keyTimes="0;.8" calcMode="discrete" dur="4s" repeatCount="indefinite"/></g>'
+             '<g opacity="0">{}<animate attributeName="opacity" values="0;1" keyTimes="0;.8" calcMode="discrete" dur="4s" repeatCount="indefinite"/></g>')
+    text += (f'<g transform="translate(72 100)">{blink.format(px(BUDDY, 8), px(BUDDY_OPEN, 8))}'
+             f'<g transform="translate(0 72)">{flip(px(BUDDY_LEGS[0], 8), px(BUDDY_LEGS[1], 8), .8)}</g>')
+    if outfit:
+        up, rows = OUTFITS[outfit]
+        text += f'<g transform="translate(0 {-8 * up})">{px(rows, 8)}</g>'
+        if outfit == "tet":
+            text += f'<g transform="translate(88 52)">{px(ENVELOPE, 6)}</g>'
+    text += (f'</g><g transform="translate(78 205)">{px(DUCK, 5)}</g>'
+             f'<text x="126" y="222" font-size="13" fill="{c["think"]}">quack<animate attributeName="opacity" '
+             'values="1;0" keyTimes="0;.5" calcMode="discrete" dur="4s" repeatCount="indefinite"/></text>')
     fed = state["last_fed"] and NOW - dt.datetime.fromisoformat(state["last_fed"]) < dt.timedelta(days=1)
     hearts = "".join(
         f'<g transform="translate({700+i*48} 205)" opacity="0">{px(HEART, 3)}<animate attributeName="opacity" values="0;1;0" dur="3s" '
         f'begin="{i*.8}s" repeatCount="indefinite"/></g>' for i in range(3)) if fed else ""
     stats = (f'<g transform="translate(696 150)">{px(FISH, 3)}</g><text x="726" y="161">fed {state["feeds"]}</text>'
              f'<g transform="translate(699 173)">{px(HEART, 3)}</g><text x="726" y="185">petted {state["pets"]}</text>')
-    label = f"A terminal introducing Trung. His pixel cat is {mood}."
+    label = f"A coding session in a terminal, run by a small green creature and a rubber duck. His pixel cat is {mood}."
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 330" width="860" height="330" role="img" aria-label="{label}">
 <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c["sky"][0]}"/><stop offset="1" stop-color="{c["sky"][1]}"/></linearGradient><clipPath id="f"><rect width="860" height="330" rx="16"/></clipPath>{defs}</defs>
 <g clip-path="url(#f)"><rect width="860" height="330" fill="url(#s)"/>{scenery(theme)}
@@ -197,8 +241,8 @@ def visitors(state):
 
 def draw(state, idle):
     mood = mood_for(idle)
-    (ROOT / "banner.svg").write_text(banner("dark", mood, state), encoding="utf-8")
-    (ROOT / "banner-light.svg").write_text(banner("light", mood, state), encoding="utf-8")
+    (ROOT / "banner.svg").write_text(banner("dark", mood, state, season()), encoding="utf-8")
+    (ROOT / "banner-light.svg").write_text(banner("light", mood, state, season()), encoding="utf-8")
     readme = ROOT / "README.md"
     old = readme.read_text(encoding="utf-8")
     new = re.sub(r"(<!-- cat:start -->\n).*?(\n<!-- cat:end -->)",

@@ -8,6 +8,8 @@
 ### Hi, I'm Trung. The cat handles debugging.
 
 - 🧑‍💻 **Me:** writes the bugs
+- 👾 **The green one:** runs the terminal. Nobody hired it
+- 🦆 **The duck:** senior engineer. Says "quack"
 - 🐈 **The cat:** chases the bugs
 - 🐍 **The snake:** eats my commits
 
@@ -25,15 +27,16 @@ Nobody has visited the cat yet. You could be the first.
 <summary>🚪 Do not open</summary>
 <br>
 
-You opened it. We'd get along.
+You opened it. Fine, here are the house rules.
 
-```java
-while (awake) {
-    coffee.drink();
-    code.add(new Bug());
-    cat.chase(code);
-    // TODO: sleep
-}
+```markdown
+# CLAUDE.md
+
+- Never wake the cat.
+- Ask the duck before asking Trung.
+- If the tests fail, blame the snake.
+- Every bug is a feature until proven otherwise.
+- If it works, do not touch it. Do not even look at it.
 ```
 
 </details>
